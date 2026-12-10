@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shrimp Dive Team Game</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #f4f8fb; color: #102333; }
+  .wrap { max-width: 1250px; margin: 0 auto; padding: 24px; }
+  h1 { margin: 0 0 6px; text-align: center; }
+  .subtitle { text-align: center; margin-bottom: 20px; color: #536776; }
+  .ocean {
+    position: relative; height: 600px; overflow: hidden; border-radius: 20px;
+    background: linear-gradient(to bottom,#c7f1ff 0%,#78c9e8 24%,#3c8fb2 50%,#185372 73%,#08263c 100%);
+    border: 2px solid #24546c;
+  }
+  .depth {
+    position: absolute; left: 0; right: 0; border-top: 1px dashed rgba(255,255,255,.45);
+    color: rgba(255,255,255,.92); font-size: 13px; padding: 4px 8px; pointer-events: none;
+  }
+  .lanes { position: relative; height: 100%; display: grid; grid-template-columns: repeat(6, 1fr); }
+  .lane { position: relative; border-left: 1px solid rgba(255,255,255,.20); min-width: 0; }
+  .lane:first-child { border-left: 0; }
+  .shrimp {
+    position: absolute; left: 50%; top: 22px; transform: translateX(-50%);
+    transition: top .5s ease; text-align: center; z-index: 3;
+  }
+  .shrimp-icon { font-size: 46px; line-height: 1; filter: drop-shadow(0 3px 2px rgba(0,0,0,.25)); }
+  .shrimp-name {
+    margin-top: 6px; padding: 5px 9px; background: rgba(255,255,255,.92); color: #102333;
+    border-radius: 999px; font-weight: 700; font-size: 12px; white-space: nowrap;
+  }
+  .controls { margin-top: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .team { background: white; border: 1px solid #cbd8e1; border-radius: 14px; padding: 14px; }
+  .team input {
+    width: 100%; padding: 10px 11px; border: 1px solid #bac9d2; border-radius: 9px;
+    font-size: 16px; font-weight: 700;
+  }
+  .score { margin: 10px 0; font-size: 15px; }
+  .point-buttons { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 6px; }
+  button {
+    cursor: pointer; border: 0; border-radius: 9px; min-height: 42px; font-weight: 700;
+  }
+  .point-buttons button {
+    background: #147aa3; color: white; font-size: 12px; padding: 7px 5px; line-height: 1.15;
+  }
+  .point-buttons button:hover { background: #0e6488; }
+  .team-actions { display: flex; gap: 7px; margin-top: 8px; }
+  .team-actions button { flex: 1; background: #e8eef2; color: #17364a; }
+  .top-actions { display: flex; justify-content: center; margin: 14px 0 18px; }
+  #resetAll { padding: 10px 20px; background: #273746; color: white; }
+  .legend {
+    margin-top: 14px; background: white; border: 1px solid #cbd8e1; border-radius: 12px;
+    padding: 12px 14px; font-size: 14px; color: #4b5f6d; text-align: center;
+  }
+  @media (max-width: 900px) {
+    .controls { grid-template-columns: 1fr 1fr; }
+    .shrimp-icon { font-size: 38px; }
+    .shrimp-name { font-size: 10px; padding: 4px 6px; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 12px; }
+    .controls { grid-template-columns: 1fr; }
+    .shrimp-icon { font-size: 30px; }
+    .shrimp-name { font-size: 9px; padding: 3px 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Shrimp Dive Team Game</h1>
+  <div class="subtitle">More unique correct answers send your shrimp deeper. Reach 20,000 meters to hit the bottom.</div>
+
+  <div class="ocean">
+    <div class="depth" style="top:20%;">4,000 m</div>
+    <div class="depth" style="top:40%;">8,000 m</div>
+    <div class="depth" style="top:60%;">12,000 m</div>
+    <div class="depth" style="top:80%;">16,000 m</div>
+    <div class="depth" style="top:96%;">20,000 m</div>
+    <div class="lanes">
+      <div class="lane"><div class="shrimp" data-team="0"><div class="shrimp-icon">🦐</div><div class="shrimp-name">Team 1</div></div></div>
+      <div class="lane"><div class="shrimp" data-team="1"><div class="shrimp-icon">🦐</div><div class="shrimp-name">Team 2</div></div></div>
+      <div class="lane"><div class="shrimp" data-team="2"><div class="shrimp-icon">🦐</div><div class="shrimp-name">Team 3</div></div></div>
+      <div class="lane"><div class="shrimp" data-team="3"><div class="shrimp-icon">🦐</div><div class="shrimp-name">Team 4</div></div></div>
+      <div class="lane"><div class="shrimp" data-team="4"><div class="shrimp-icon">🦐</div><div class="shrimp-name">Team 5</div></div></div>
+      <div class="lane"><div class="shrimp" data-team="5"><div class="shrimp-icon">🦐</div><div class="shrimp-name">Team 6</div></div></div>
+    </div>
+  </div>
+
+  <div class="top-actions"><button id="resetAll">Reset Game</button></div>
+
+  <div class="controls">
+
+    <div class="team" data-control="0">
+      <input value="Team 1" aria-label="Team 1 name">
+      <div class="score">Depth: <strong>0</strong> m</div>
+      <div class="point-buttons">
+        <button data-points="300">Plankton</button>
+        <button data-points="800">Schooler</button>
+        <button data-points="1500">Rare</button>
+        <button data-points="2500">Deep Cut</button>
+        <button data-points="5000">One in a Krillion</button>
+      </div>
+      <div class="team-actions">
+        <button data-action="undo">Undo</button>
+        <button data-action="reset">Reset Team</button>
+      </div>
+    </div>
+
+    <div class="team" data-control="1">
+      <input value="Team 2" aria-label="Team 2 name">
+      <div class="score">Depth: <strong>0</strong> m</div>
+      <div class="point-buttons">
+        <button data-points="300">Plankton</button>
+        <button data-points="800">Schooler</button>
+        <button data-points="1500">Rare</button>
+        <button data-points="2500">Deep Cut</button>
+        <button data-points="5000">One in a Krillion</button>
+      </div>
+      <div class="team-actions">
+        <button data-action="undo">Undo</button>
+        <button data-action="reset">Reset Team</button>
+      </div>
+    </div>
+
+    <div class="team" data-control="2">
+      <input value="Team 3" aria-label="Team 3 name">
+      <div class="score">Depth: <strong>0</strong> m</div>
+      <div class="point-buttons">
+        <button data-points="300">Plankton</button>
+        <button data-points="800">Schooler</button>
+        <button data-points="1500">Rare</button>
+        <button data-points="2500">Deep Cut</button>
+        <button data-points="5000">One in a Krillion</button>
+      </div>
+      <div class="team-actions">
+        <button data-action="undo">Undo</button>
+        <button data-action="reset">Reset Team</button>
+      </div>
+    </div>
+
+    <div class="team" data-control="3">
+      <input value="Team 4" aria-label="Team 4 name">
+      <div class="score">Depth: <strong>0</strong> m</div>
+      <div class="point-buttons">
+        <button data-points="300">Plankton</button>
+        <button data-points="800">Schooler</button>
+        <button data-points="1500">Rare</button>
+        <button data-points="2500">Deep Cut</button>
+        <button data-points="5000">One in a Krillion</button>
+      </div>
+      <div class="team-actions">
+        <button data-action="undo">Undo</button>
+        <button data-action="reset">Reset Team</button>
+      </div>
+    </div>
+
+    <div class="team" data-control="4">
+      <input value="Team 5" aria-label="Team 5 name">
+      <div class="score">Depth: <strong>0</strong> m</div>
+      <div class="point-buttons">
+        <button data-points="300">Plankton</button>
+        <button data-points="800">Schooler</button>
+        <button data-points="1500">Rare</button>
+        <button data-points="2500">Deep Cut</button>
+        <button data-points="5000">One in a Krillion</button>
+      </div>
+      <div class="team-actions">
+        <button data-action="undo">Undo</button>
+        <button data-action="reset">Reset Team</button>
+      </div>
+    </div>
+
+    <div class="team" data-control="5">
+      <input value="Team 6" aria-label="Team 6 name">
+      <div class="score">Depth: <strong>0</strong> m</div>
+      <div class="point-buttons">
+        <button data-points="300">Plankton</button>
+        <button data-points="800">Schooler</button>
+        <button data-points="1500">Rare</button>
+        <button data-points="2500">Deep Cut</button>
+        <button data-points="5000">One in a Krillion</button>
+      </div>
+      <div class="team-actions">
+        <button data-action="undo">Undo</button>
+        <button data-action="reset">Reset Team</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="legend">
+    Depth moves: Plankton = 300 m, Schooler = 800 m, Rare = 1,500 m, Deep Cut = 2,500 m, One in a Krillion = 5,000 m. Maximum depth = 20,000 m.
+  </div>
+</div>
+
+<script>
+(() => {
+  const maxDepth = 20000;
+  const scores = [0,0,0,0,0,0];
+  const history = [[],[],[],[],[],[]];
+  const shrimps = [...document.querySelectorAll('.shrimp')];
+  const controls = [...document.querySelectorAll('.team')];
+
+  function update(i) {
+    const score = Math.max(0, Math.min(maxDepth, scores[i]));
+    scores[i] = score;
+    const ocean = document.querySelector('.ocean');
+    const maxTravel = ocean.clientHeight - 105;
+    const top = 22 + (score / maxDepth) * maxTravel;
+    shrimps[i].style.top = top + 'px';
+
+    const input = controls[i].querySelector('input');
+    const name = input.value.trim() || `Team ${i + 1}`;
+    shrimps[i].querySelector('.shrimp-name').textContent = name;
+    controls[i].querySelector('.score strong').textContent = score.toLocaleString();
+  }
+
+  controls.forEach((card, i) => {
+    card.querySelector('input').addEventListener('input', () => update(i));
+
+    card.querySelectorAll('[data-points]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const points = Number(btn.dataset.points);
+        if (!Number.isFinite(points)) return;
+        history[i].push(points);
+        scores[i] = Math.min(maxDepth, scores[i] + points);
+        update(i);
+      });
+    });
+
+    card.querySelector('[data-action="undo"]').addEventListener('click', () => {
+      const last = history[i].pop();
+      if (last !== undefined) {
+        scores[i] = Math.max(0, scores[i] - last);
+        update(i);
+      }
+    });
+
+    card.querySelector('[data-action="reset"]').addEventListener('click', () => {
+      scores[i] = 0;
+      history[i] = [];
+      update(i);
+    });
+  });
+
+  document.getElementById('resetAll').addEventListener('click', () => {
+    for (let i = 0; i < 6; i++) {
+      scores[i] = 0;
+      history[i] = [];
+      update(i);
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    for (let i = 0; i < 6; i++) update(i);
+  });
+
+  for (let i = 0; i < 6; i++) update(i);
+})();
+</script>
+</body>
+</html>
